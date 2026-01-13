@@ -1,0 +1,7 @@
+{
+  "name": "DONNA - Life OS",
+  "description": "A deeply personalized AI executive assistant and life operating system named DONNA. Supports voice and text interaction to help organize your life.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
