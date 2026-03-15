@@ -58,6 +58,11 @@ export const LiveInterface: React.FC = () => {
       <div className="text-center space-y-2">
         <h2 className="text-3xl font-light tracking-wider text-white">DONNA</h2>
         <p className="text-zinc-400 text-sm tracking-wide uppercase">Live Life Operating System</p>
+        {!isConnected && !isConnecting && (
+          <p className="text-zinc-500 text-xs mt-2 max-w-xs mx-auto">
+            Start a voice session and tell DONNA what you'd like to accomplish. She'll clarify your objective and guide you through it.
+          </p>
+        )}
       </div>
 
       <div className="relative flex items-center justify-center">

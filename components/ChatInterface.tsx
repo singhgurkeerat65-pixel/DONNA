@@ -1,21 +1,44 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { GoogleGenAI, ChatSession } from "@google/genai";
-import { Message, DONNA_SYSTEM_INSTRUCTION } from '../types';
-import { PaperAirplaneIcon, UserIcon, SparklesIcon } from '@heroicons/react/24/solid';
+import { Message, SessionObjective, DONNA_SYSTEM_INSTRUCTION } from '../types';
+import { PaperAirplaneIcon, UserIcon, SparklesIcon, CheckCircleIcon, ClockIcon } from '@heroicons/react/24/solid';
 
 export const ChatInterface: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'init',
       role: 'model',
-      text: "Hello. I'm DONNA. How can I help you execute on your goals today?",
+      text: "Hello. I'm DONNA, your Life OS.\n\nWhat would you like to accomplish in this session?",
       timestamp: new Date()
     }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [sessionObjectives, setSessionObjectives] = useState<SessionObjective[]>([]);
   const chatSessionRef = useRef<ChatSession | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const parseObjectivesFromResponse = (text: string) => {
+    const objectiveMatch = text.match(/\*\*Session Objective:\*\*\s*(.+)/);
+    if (objectiveMatch) {
+      const newObjective: SessionObjective = {
+        id: Date.now().toString(),
+        description: objectiveMatch[1].trim(),
+        status: 'active',
+        createdAt: new Date(),
+      };
+      setSessionObjectives(prev => {
+        const updated = prev.map(o => o.status === 'active' ? { ...o, status: 'completed' as const } : o);
+        return [...updated, newObjective];
+      });
+    }
+  };
+
+  const markObjectiveCompleted = (id: string) => {
+    setSessionObjectives(prev =>
+      prev.map(o => o.id === id ? { ...o, status: 'completed' } : o)
+    );
+  };
 
   useEffect(() => {
     const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
@@ -59,6 +82,7 @@ export const ChatInterface: React.FC = () => {
       };
 
       setMessages(prev => [...prev, modelMsg]);
+      if (responseText) parseObjectivesFromResponse(responseText);
     } catch (err) {
       console.error("Chat error", err);
       const errorMsg: Message = {
@@ -83,11 +107,38 @@ export const ChatInterface: React.FC = () => {
   return (
     <div className="flex flex-col h-full max-w-4xl mx-auto w-full bg-zinc-900/50 rounded-xl overflow-hidden border border-zinc-800">
       {/* Header */}
-      <div className="p-4 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between">
-         <div className="flex items-center space-x-2">
-            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-            <span className="font-semibold text-zinc-200 tracking-wider">DONNA CHAT</span>
+      <div className="p-4 border-b border-zinc-800 bg-zinc-900">
+         <div className="flex items-center justify-between">
+           <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+              <span className="font-semibold text-zinc-200 tracking-wider">DONNA CHAT</span>
+           </div>
          </div>
+         {sessionObjectives.length > 0 && (
+           <div className="mt-3 space-y-1.5">
+             {sessionObjectives.map((obj) => (
+               <div
+                 key={obj.id}
+                 className={`flex items-center space-x-2 text-xs px-3 py-1.5 rounded-lg border ${
+                   obj.status === 'active'
+                     ? 'bg-indigo-900/20 border-indigo-500/30 text-indigo-300'
+                     : 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 line-through'
+                 }`}
+               >
+                 <button
+                   onClick={() => markObjectiveCompleted(obj.id)}
+                   className="flex-shrink-0"
+                   title={obj.status === 'active' ? 'Mark as completed' : 'Completed'}
+                 >
+                   {obj.status === 'completed'
+                     ? <CheckCircleIcon className="w-4 h-4 text-green-500" />
+                     : <ClockIcon className="w-4 h-4 text-indigo-400" />}
+                 </button>
+                 <span className="truncate">{obj.description}</span>
+               </div>
+             ))}
+           </div>
+         )}
       </div>
 
       {/* Messages */}
